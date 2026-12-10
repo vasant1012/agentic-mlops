@@ -1,64 +1,87 @@
-# MLflow Experiment Analysis Agent 🧑‍🔬🤖
+# MLflow Experiment Analysis Pipeline
 
-A modular **LangChain + Hugging Face** project that leverages **Qwen2-1.5B-Instruct** to analyze MLflow experiments.  
-This agent can:
-- Load experiment results from JSON
-- Query MLflow tracking servers directly
-- Generate structured experiment insights using LLMs
+This project runs a command-line pipeline that collects recent MLflow runs and
+analyzes them with a local Hugging Face model. The analysis can be performed
+either through a LangChain agent or directly with a Transformers model.
 
----
+The pipeline uses `Qwen/Qwen2-1.5B-Instruct` by default. Model weights are
+downloaded by Hugging Face when they are not already cached.
 
-## 📂 Project Structure
+## Pipeline flow
 
+```text
+ml_logs_pipeline.py
+        |
+        +-- use mlflow_experiments.json if it exists
+        |   `-- otherwise load the 5 newest runs from the "iris_demo" experiment
+        |
+        +-- choice 1: agents/mlflow_agent.py
+        |   `-- LangChain ReAct agent + Hugging Face pipeline
+        |
+        `-- choice 2: agents/direct_analyzer.py
+            |-- Direct Transformers inference
+            `-- write analyzer_result.json
 ```
+
+For both choices, `utils/mlflow_utils.py` is responsible for reading MLflow
+run parameters and metrics and converting them to an LLM-friendly JSON object.
+`utils/logger.py` writes dated log files under `logs/` and also emits messages
+to the console.
+
+## Project structure
+
+```text
 .
-mlops_agents/
-│── __init__.py
-│── main.py                        # Entry point (choose agent and run)
-│
-├── utils/
-│   ├── __init__.py
-│   ├── mlflow_utils.py            # Functions: get_runs_summary, format_runs_for_llm
-│   └── data_models.py             # RunSummary dataclass
-│   └── logger.py                  # custom logger 
-│
-├── tools/
-│   ├── __init__.py
-│   ├── mlflow_tools.py            # LangChain tools: load_mlflow_experiments_from_json query_mlflow_experiment
-│   └── analysis_tools.py          # analyze_experiment_performance
-│
+├── ml_logs_pipeline.py             # CLI entry point
+├── mlflow_experiments.json         # Cached experiment input
+├── analyzer_result.json            # Output produced by choice 2
+├── requirements.txt
 ├── agents/
 │   ├── __init__.py
-│   ├── langchain_agent.py         # MLflowAnalysisAgent (LangChain ReAct Agent)
-│   └── direct_analyzer.py         # DirectTransformerMLflowAnalyzer
-│
-└── prompts/
+│   ├── mlflow_agent.py             # Choice 1: LangChain agent
+│   └── direct_analyzer.py          # Choice 2: direct Transformers analyzer
+├── tools/
 │   ├── __init__.py
-│   └── system_prompt.py           # SYSTEM_PROMPT definition
-│
-├── ml_logs_pipeline.py           # main driver code
-├── log_analyzer_agent.py          # reference agent pipeline
-├── train_with_mlflow.py          # mlflow pipeline to generate logs
-├── README.md                  # Project documentation
-└── .gitignore
-````
+│   └── analysis_tool.py            # Tools registered by the LangChain agent
+└── utils/
+    ├── __init__.py
+    ├── logger.py                   # Console and rotating-file logging
+    └── mlflow_utils.py             # MLflow retrieval and JSON formatting
+```
 
----
-## ⚙️ Installation
+## Requirements
 
-Clone the repo:
+- Python 3.10+
+- An existing `mlflow_experiments.json`, or an available MLflow tracking store
+  containing an experiment named `iris_demo`
+- Enough disk space and memory for `Qwen/Qwen2-1.5B-Instruct`
+- Internet access on the first run if the model is not present in the Hugging
+  Face cache
+- A CUDA-capable GPU is optional; the pipeline falls back to CPU
+
+The default MLflow client configuration is used. In this repository, the local
+`mlruns/` directory provides that configuration's tracking data when present.
+
+## Installation
+
+Clone the repository and enter its directory:
 
 ```bash
-git clone https://github.com/your-username/agentic-mlops.git
+git clone https://github.com/vasant1012/agentic-mlops.git
 cd agentic-mlops
-````
+```
 
-Create and activate virtual environment:
+Create and activate a virtual environment:
 
 ```bash
-python -m venv venv
-source venv/bin/activate   # Linux/Mac
-venv\Scripts\activate      # Windows
+python -m venv .venv
+source .venv/bin/activate
+```
+
+On Windows:
+
+```powershell
+.venv\Scripts\Activate.ps1
 ```
 
 Install dependencies:
@@ -67,133 +90,73 @@ Install dependencies:
 pip install -r requirements.txt
 ```
 
----
+## Usage
 
-## 📦 Dependencies
+Run the pipeline from the repository root:
 
-Main libraries used:
+```bash
+python ml_logs_pipeline.py
+```
 
-* [LangChain](https://python.langchain.com/)
-* [Transformers](https://huggingface.co/docs/transformers/index)
-* [Torch](https://pytorch.org/)
-* [MLflow](https://mlflow.org/)
-* [HuggingFace Hub](https://huggingface.co/)
+On startup:
 
----
+1. If `mlflow_experiments.json` exists, the pipeline uses it as the analysis
+   input.
+2. If it does not exist, the pipeline reads up to five recent runs from the
+   `iris_demo` experiment and creates `mlflow_experiments.json`.
+3. The pipeline prompts for an analysis implementation:
 
-## 🚀 Usage
+```text
+Choose implementation:
+1. LangChain Agent
+2. LLM Analyzer
+```
 
-1. **Run the main script**
-   From the project root, execute:
+### 1. LangChain Agent
 
-   ```bash
-   python ml_logs_pipeline.py
-   ```
+This mode loads `agents.mlflow_agent.MLflowAnalysisAgent`. It initializes a
+Hugging Face text-generation pipeline, registers tools from
+`tools/analysis_tool.py`, and runs a LangChain `AgentExecutor`. The generated
+response is printed to the terminal, along with execution time.
 
-2. **Experiment log check**
+### 2. LLM Analyzer
 
-   * If a file named `mlflow_experiments.json` already exists, it will be used directly.
-   * If not, the script will:
+This mode loads
+`agents.direct_analyzer.DirectTransformerMLflowAnalyzer`. It reads the cached
+JSON directly, builds an experiment-analysis prompt, runs the Qwen model, and
+writes the returned string to `analyzer_result.json`. The result is also printed
+to the terminal.
 
-     * Fetch MLflow runs from the experiment `iris_demo` (latest 5 runs).
-     * Save the results into a JSON file (`mlflow_experiments.json`).
+## Input format
 
-3. **Choose analysis mode**
-   After the MLflow logs are prepared, you will be prompted with:
-
-   ```
-   Choose implementation:
-   1. LangChain Agent
-   2. Direct Transformer
-   ```
-
-   * Enter **1** → Uses a **LangChain Agent** (`agents/langchain_agent.py`) powered by `Qwen/Qwen2-1.5B-Instruct` to analyze MLflow runs.
-   * Enter **2** → Uses a **Direct Transformer Analyzer** (`agents/direct_analyzer.py`) to analyze the MLflow logs directly.
-
-4. **View results**
-   The selected analyzer will output insights about the MLflow experiment runs in your terminal.
-
----
-
-Would you like me to also add **example CLI input/output** (like a mock run showing logs + choice + model output) so the usage feels more hands-on?
-
----
-
-## 📂 Example JSON Format
-
-`examples/mlflow_experiments.json`
+`mlflow_experiments.json` is a dictionary whose keys are generated as
+`run_0`, `run_1`, and so on. Each entry contains a run ID, parameters, and
+metrics:
 
 ```json
 {
   "run_0": {
-    "run_id": "abc123",
-    "params": {"learning_rate": "0.01", "batch_size": "32"},
-    "metrics": {"accuracy": 0.91, "loss": 0.12}
-  },
-  "run_1": {
-    "run_id": "def456",
-    "params": {"learning_rate": "0.001", "batch_size": "64"},
-    "metrics": {"accuracy": 0.94, "loss": 0.09}
+    "run_id": "example-run-id",
+    "params": {
+      "C": "1.0",
+      "max_iter": "200"
+    },
+    "metrics": {
+      "accuracy": 1.0,
+      "log_loss": 0.1152
+    }
   }
 }
 ```
 
----
+To force the pipeline to refresh this cache from MLflow, remove
+`mlflow_experiments.json` before running it.
 
-## 🛠 Tools
+## Runtime notes
 
-* **`load_mlflow_experiments_from_json`** → Load experiments from JSON file
-* **`query_mlflow_experiment`** → Query MLflow tracking server by experiment name
-* **`analyze_experiment_performance`** → Generate structured analysis prompt for the LLM
-
----
-
-## 🔬 Example Queries
-
-1. Load from JSON:
-
-```python
-agent.analyze_from_json("examples/mlflow_experiments.json")
-```
-
-2. Query MLflow server:
-
-```python
-agent.analyze_from_mlflow("my_experiment", top_n=10)
-```
-
-3. Custom query:
-
-```python
-agent.custom_analysis("What trends do you see in validation accuracy?")
-```
-
----
-
-## ⚡️ Roadmap
-
-* [ ] Add **quantization support** for Qwen2 models (BitsAndBytesConfig)
-* [ ] Enable **multi-experiment comparison**
-* [ ] Add **Streamlit dashboard** for interactive analysis
-* [ ] Extend support to **RAG-style context enrichment**
-
----
-
-## 📜 License
-
-MIT License. See `LICENSE` for details.
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-Please fork the repo and submit a PR with enhancements or bug fixes.
-
----
-
-## 🙌 Acknowledgements
-
-* [Qwen Team](https://huggingface.co/Qwen) for Qwen2 models
-* [LangChain](https://www.langchain.com/) for agent framework
-* [MLflow](https://mlflow.org/) for experiment tracking
+- The model is loaded locally for each pipeline invocation.
+- CPU inference can be significantly slower than CUDA inference.
+- The pipeline currently targets the experiment name `iris_demo` and requests
+  the five newest runs.
+- Output shape is requested from the model, but is ultimately model-generated;
+  consumers should validate it before using it as structured data.

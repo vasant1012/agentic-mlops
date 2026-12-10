@@ -1,8 +1,9 @@
-import os
 import json
+import os
 import time
+
 from utils.logger import logger
-from utils.mlflow_utils import get_runs_summary, format_runs_for_llm
+from utils.mlflow_utils import format_runs_for_llm, get_runs_summary
 
 
 def main():
@@ -11,7 +12,7 @@ def main():
         logger.info("MLFlow json logs are available!")
     else:
         logger.info(
-            "MLFlow json logs are not available. So creating logs in json format."  # NOQA E501
+            "MLFlow json logs are not available. So creating logs in json format."
         )
         experiment_name = "iris_demo"
         runs = get_runs_summary(experiment_name, 5)
@@ -27,15 +28,18 @@ def main():
     if choice == "1":
         from agents.mlflow_agent import MLflowAnalysisAgent
 
-        agent = MLflowAnalysisAgent(
-            model_name="Qwen/Qwen2-1.5B-Instruct")
+        agent = MLflowAnalysisAgent(model_name="Qwen/Qwen2-1.5B-Instruct")
         start_time = time.time()
         result = agent.analyze_from_json(json_file)
-        print('Response from agent:')
-        print('-------------------------------------------------------------------------') # NOQA E501
+        print("Response from agent:")
+        print(
+            "-------------------------------------------------------------------------"
+        )
         print(result)
-        print(f'results generated in {round((time.time() - start_time), 2)} seconds.') # NOQA E501
-        print('-------------------------------------------------------------------------') # NOQA E501
+        print(f"results generated in {round((time.time() - start_time), 2)} seconds.")
+        print(
+            "-------------------------------------------------------------------------"
+        )
     elif choice == "2":
         from agents.direct_analyzer import DirectTransformerMLflowAnalyzer
 
@@ -43,7 +47,7 @@ def main():
             model_name="Qwen/Qwen2-1.5B-Instruct"
         )
         result = analyzer.analyze_json_file(json_file)
-        with open('analyzer_result.json', "w") as json_file:
+        with open("analyzer_result.json", "w") as json_file:
             json.dump(result, json_file, indent=4)
         print(result)
     else:

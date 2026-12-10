@@ -1,10 +1,11 @@
-from langchain.agents import AgentExecutor, create_react_agent
-from langchain_core.prompts import PromptTemplate
 import torch
+from langchain.agents import AgentExecutor, create_react_agent
 from langchain_core.globals import set_debug, set_verbose
+from langchain_core.prompts import PromptTemplate
 from langchain_huggingface import HuggingFacePipeline
-from transformers import AutoTokenizer, AutoModelForCausalLM, pipeline
-from tools.analysis_tool import analyze_experiment_performance, read_mlflow_logs  # NOQA E501
+from transformers import AutoModelForCausalLM, AutoTokenizer, pipeline
+
+from tools.analysis_tool import analyze_experiment_performance, read_mlflow_logs
 
 
 class MLflowAnalysisAgent:
@@ -32,8 +33,8 @@ class MLflowAnalysisAgent:
         return device
 
     def _setup_agent(self):
-        """Setup the LangChain agent using Hugging Face API instead of local model."""  # NOQA E501
-        print(f"Loading model {self.model_name} on {self.device}...")  # NOQA E501
+        """Setup the LangChain agent using Hugging Face API instead of local model."""
+        print(f"Loading model {self.model_name} on {self.device}...")
 
         # Load tokenizer and model
         tokenizer = AutoTokenizer.from_pretrained(self.model_name)
@@ -97,7 +98,7 @@ class MLflowAnalysisAgent:
             template=template,
             input_variables=["input", "agent_scratchpad"],
             partial_variables={
-                "tools": "\n".join([f"{tool.name}: {tool.description}" for tool in tools]),  # NOQA E501
+                "tools": "\n".join([f"{tool.name}: {tool.description}" for tool in tools]),
                 "tool_names": ", ".join([tool.name for tool in tools]),
             },
         )

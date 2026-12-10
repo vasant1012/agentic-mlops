@@ -1,6 +1,8 @@
 import json
-from transformers import AutoTokenizer, AutoModelForCausalLM
+
 import torch
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
 from utils.logger import logger
 
 
@@ -27,7 +29,7 @@ class DirectTransformerMLflowAnalyzer:
         self.tokenizer = AutoTokenizer.from_pretrained(model_name)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_name,
-            torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,  # NOQA E501
+            torch_dtype=torch.float16 if self.device == "cuda" else torch.float32,
             device_map=self.device if self.device == "cuda" else None,
             trust_remote_code=True,
         )
@@ -35,7 +37,7 @@ class DirectTransformerMLflowAnalyzer:
         if self.tokenizer.pad_token is None:
             self.tokenizer.pad_token = self.tokenizer.eos_token
 
-    def generate_response(self, prompt: str, max_new_tokens: int = 2048) -> str:  # NOQA E501
+    def generate_response(self, prompt: str, max_new_tokens: int = 2048) -> str:
         """Generate response using the transformer model."""
         inputs = self.tokenizer(
             prompt,
@@ -60,7 +62,7 @@ class DirectTransformerMLflowAnalyzer:
 
         logger.info('Decoding response from model!!')
         response = self.tokenizer.decode(
-            outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True  # NOQA E501
+            outputs[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True
         )
         return response.strip()
 
@@ -88,5 +90,5 @@ class DirectTransformerMLflowAnalyzer:
 
             return self.generate_response(prompt)
 
-        except Exception as e:
-            return f"Error analyzing JSON file: {str(e)}"
+        except Exception as e:  # noqa: BLE001
+            return f"Error analyzing JSON file: {str(e)}"  # noqa: RUF010

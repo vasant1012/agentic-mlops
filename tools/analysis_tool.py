@@ -1,6 +1,8 @@
-from langchain.tools import tool
 import json
-from typing import Dict, Any
+from typing import Any, Dict  # noqa: UP035
+
+from langchain.tools import tool
+
 
 @tool
 def analyze_experiment_performance(runs_data: str) -> str:
@@ -46,7 +48,7 @@ def analyze_experiment_performance(runs_data: str) -> str:
 
 
 @tool("read_mlflow_logs", return_direct=True)
-def read_mlflow_logs(file_path: str) -> Dict[str, Any]:
+def read_mlflow_logs(file_path: str) -> Dict[str, Any]:  # noqa: UP006
     """
     Reads MLflow logs from a dumped JSON file and returns structured run data.
 
@@ -86,6 +88,6 @@ def read_mlflow_logs(file_path: str) -> Dict[str, Any]:
         return {"error": f"❌ File not found: {file_path}"}
     except json.JSONDecodeError:
         return {"error": f"❌ Invalid JSON file: {file_path}"}
-    except Exception as e:
-        return {"error": f"❌ Unexpected error: {str(e)}"}
+    except Exception as e:  # noqa: BLE001
+        return {"error": f"❌ Unexpected error: {str(e)}"}  # noqa: RUF010
 
