@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Trusted Experiment Copilot</title>
+  <link rel="stylesheet" href="{{ url_for('static', path='/app.css') }}">
+</head>
+<body>
+<header>
+  <div><span class="eyebrow">AGENTIC MLOPS V2</span><h1>Trusted Experiment Copilot</h1></div>
+  <p>Code decides. AI explains. Evidence proves.</p>
+</header>
+<main>
+  <section class="panel setup">
+    <h2>Analyze experiment</h2>
+    <form action="/analyze" method="post" id="analysis-form">
+      <div class="source-tabs">
+        <label><input type="radio" name="source_mode" value="snapshot" {% if not values or values.source_mode != 'live' %}checked{% endif %}> Saved snapshot</label>
+        <label><input type="radio" name="source_mode" value="live" {% if values and values.source_mode == 'live' %}checked{% endif %}> Live MLflow</label>
+      </div>
+      <div class="grid two">
+        <label class="snapshot-field">Snapshot path
+          <input name="snapshot_path" value="{{ values.snapshot_path if values else demo_snapshot }}">
+          <small>Snapshot mode is explicit; it never silently replaces live data.</small>
+        </label>
+        <label class="live-field">Tracking URI
+          <input name="tracking_uri" placeholder="http://localhost:5000" value="{{ values.tracking_uri if values else '' }}">
+        </label>
+        <label class="live-field">Experiment
+          <div class="inline"><input name="experiment_id" id="experiment-id" placeholder="Experiment ID" value="{{ values.experiment_id if values else '' }}"><button type="button" class="secondary" id="load-experiments">Load</button></div>
+          <select id="experiment-list"><option value="">Load accessible experiments…</option></select>
+        </label>
+        <label>Primary metric
+          <input name="primary_metric" required value="{{ values.primary_metric if values else 'accuracy' }}">
+        </label>
+        <label>Objective
+          <select name="objective">
+            <option value="maximize" {% if not values or values.objective == 'maximize' %}selected{% endif %}>Maximize</option>
+            <option value="minimize" {% if values and values.objective == 'minimize' %}selected{% endif %}>Minimize</option>
+          </select>
+        </label>
+        <label>Secondary metric <span class="muted">optional</span>
+          <input name="secondary_metric" value="{{ values.secondary_metric if values else 'log_loss' }}">
+        </label>
+        <label>Secondary objective
+          <select name="secondary_objective">
+            <option value="minimize" {% if not values or values.secondary_objective == 'minimize' %}selected{% endif %}>Minimize</option>
+            <option value="maximize" {% if values and values.secondary_objective == 'maximize' %}selected{% endif %}>Maximize</option>
+          </select>
+        </label>
+        <label>Baseline run ID <span class="muted">optional</span>
+          <input name="baseline_run_id" value="{{ values.baseline_run_id if values else '' }}">
+        </label>
+        <label class="live-field">Maximum runs
+          <input type="number" min="1" max="5000" name="max_results" value="{{ values.max_results if values else 100 }}">
+        </label>
+      </div>
+      <button type="submit" class="primary">Analyze</button>
+    </form>
+    {% if error %}<div class="alert error"><strong>Analysis could not run.</strong> {{ error }}</div>{% endif %}
+  </section>
+
+  {% if report %}
+  <section class="results">
+    <div class="result-header">
+      <div><span class="badge {{ 'live' if report.source.startswith('live:') else 'snapshot' }}">{{ report.source.split(':')[0] }}</span><h2>Analysis report</h2></div>
+      <div class="actions"><button id="download-json" class="secondary">Download JSON</button><button id="download-md" class="secondary">Download Markdown</button></div>
+    </div>
+    <div class="cards">
+      <article class="card hero"><span>Best run</span><strong>{{ report.best_run.run_id }}</strong><div>{{ report.primary_metric.name }} = <b>{{ '%.12g'|format(report.best_run.primary_value) }}</b></div></article>
+      <article class="card"><span>Runs analyzed</span><strong>{{ report.analyzed_run_count }}</strong><div>of {{ report.run_count }} retrieved</div></article>
+      <article class="card"><span>Pareto candidates</span><strong>{{ report.ranked_runs|selectattr('is_pareto_optimal')|list|length }}</strong><div>across configured metrics</div></article>
+    </div>
+
+    {% if report.warnings %}<div class="alert warning"><strong>Evidence warnings</strong><ul>{% for item in report.warnings %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+
+    <div class="grid results-grid">
+      <section class="panel">
+        <h3>Ranked runs</h3><p class="muted">Primary metric determines rank; secondary metrics break primary ties. n/a means not comparable.</p>
+        <div class="table-wrap"><table><thead><tr><th>Rank</th><th>Run ID</th><th>{{ report.primary_metric.name }}</th>{% for metric in report.secondary_metrics %}<th>{{ metric.name }} ({{ metric.objective }})</th>{% endfor %}<th>Pareto</th></tr></thead><tbody>
+        {% for run in report.ranked_runs %}<tr><td>{{ run.rank }}</td><td><code>{{ run.run_id }}</code></td><td>{{ '%.12g'|format(run.primary_value) }}</td>{% for metric in report.secondary_metrics %}<td>{{ '%.12g'|format(run.metrics[metric.name]) if metric.name in run.metrics else 'Not recorded' }}</td>{% endfor %}<td>{{ 'n/a' if run.is_pareto_optimal is none else ('✓' if run.is_pareto_optimal else '—') }}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </section>
+      <section class="panel">
+        <h3>Metric comparison</h3>
+        <div class="chart" data-objective="{{ report.primary_metric.objective }}">
+          {% for run in report.ranked_runs %}<div class="bar-row"><code>{{ run.run_id[:8] }}</code><div class="track"><div class="bar" data-value="{{ run.primary_value }}"></div></div><span>{{ '%.6g'|format(run.primary_value) }}</span></div>{% endfor %}
+        </div>
+      </section>
+    </div>
+
+    <section class="panel"><h3>Evidence-backed findings</h3><div class="finding-list">
+      {% for finding in report.metric_findings + report.parameter_findings %}<article><div><strong>{{ finding.title }}</strong><span class="badge confidence">{{ finding.confidence }}</span></div><p>{{ finding.statement }}</p><small>Evidence: {{ finding.evidence_ids|join(', ') }}</small></article>{% endfor %}
+    </div></section>
+
+    <section class="panel"><h3>Next experiments</h3><ol class="recommendations">
+      {% for item in report.recommendations %}<li><strong>{{ item.action }}</strong><p>{{ item.rationale }}</p>{% if item.evidence_ids %}<small>Evidence: {{ item.evidence_ids|join(', ') }}</small>{% endif %}</li>{% endfor %}
+    </ol></section>
+
+    <section class="panel"><details><summary>Evidence ledger</summary><div class="evidence-list">
+      {% for item in report.evidence %}<article><strong>{{ item.evidence_id }}</strong> — {{ item.description }}<pre>{{ item.metric_values | tojson(indent=2) }}</pre></article>{% endfor %}
+    </div></details></section>
+    <script id="report-json" type="application/json">{{ report.model_dump(mode="json") | tojson }}</script>
+    <script id="report-markdown" type="text/plain">{{ report_markdown | tojson }}</script>
+  </section>
+  {% endif %}
+</main>
+<footer>Every ranking and number is produced by deterministic code.</footer>
+<script>
+const form = document.getElementById('analysis-form');
+function mode() {
+  const live = form.querySelector('[name="source_mode"]:checked').value === 'live';
+  document.querySelectorAll('.live-field').forEach(e => e.hidden = !live);
+  document.querySelectorAll('.snapshot-field').forEach(e => e.hidden = live);
+}
+form.querySelectorAll('[name="source_mode"]').forEach(e => e.addEventListener('change', mode)); mode();
+const load = document.getElementById('load-experiments');
+if (load) load.addEventListener('click', async () => {
+  const uri = form.querySelector('[name="tracking_uri"]').value;
+  const select = document.getElementById('experiment-list');
+  select.innerHTML = '<option>Loading…</option>';
+  try {
+    const response = await fetch('/api/experiments?tracking_uri=' + encodeURIComponent(uri));
+    const data = await response.json(); if (!response.ok) throw Error(data.detail || 'Connection failed');
+    select.replaceChildren(new Option('Choose experiment…', ''));
+    data.forEach(x => select.add(new Option(`${x.name} (${x.experiment_id})`, x.experiment_id)));
+  } catch (error) { select.replaceChildren(new Option(String(error.message), '')); }
+});
+const list = document.getElementById('experiment-list');
+if (list) list.addEventListener('change', e => document.getElementById('experiment-id').value = e.target.value);
+document.querySelectorAll('.chart').forEach(chart => {
+  const bars = [...chart.querySelectorAll('.bar')], values = bars.map(b => Number(b.dataset.value));
+  const min = Math.min(...values), max = Math.max(...values), span = max - min || 1;
+  bars.forEach(b => {
+    const normalized = (Number(b.dataset.value) - min) / span;
+    b.style.width = `${15 + 85 * normalized}%`;
+  });
+});
+function download(content, name, type) { const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([content], {type})); a.download=name; a.click(); URL.revokeObjectURL(a.href); }
+const jsonButton = document.getElementById('download-json');
+if (jsonButton) jsonButton.onclick = () => download(document.getElementById('report-json').textContent, 'analysis-report.json', 'application/json');
+const mdButton = document.getElementById('download-md');
+if (mdButton) mdButton.onclick = () => download(JSON.parse(document.getElementById('report-markdown').textContent), 'analysis-report.md', 'text/markdown');
+</script>
+</body>
+</html>
