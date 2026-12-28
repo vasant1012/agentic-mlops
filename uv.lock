@@ -17,6 +17,8 @@ dependencies = [
     { name = "mlflow" },
     { name = "pydantic" },
     { name = "python-multipart" },
+    { name = "torch" },
+    { name = "transformers" },
     { name = "uvicorn", extra = ["standard"] },
 ]
 
@@ -27,10 +29,6 @@ dev = [
     { name = "pytest" },
     { name = "pytest-cov" },
     { name = "ruff" },
-]
-model = [
-    { name = "torch" },
-    { name = "transformers" },
 ]
 remote = [
     { name = "httpx" },
@@ -49,11 +47,11 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'dev'", specifier = ">=6,<8" },
     { name = "python-multipart", specifier = ">=0.0.20,<1" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.11,<1" },
-    { name = "torch", marker = "extra == 'model'", specifier = ">=2.4" },
-    { name = "transformers", marker = "extra == 'model'", specifier = ">=5,<6" },
+    { name = "torch", specifier = ">=2.4" },
+    { name = "transformers", specifier = ">=5,<6" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.35,<1" },
 ]
-provides-extras = ["model", "remote", "dev"]
+provides-extras = ["remote", "dev"]
 
 [[package]]
 name = "aiohappyeyeballs"

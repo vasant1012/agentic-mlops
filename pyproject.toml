@@ -10,11 +10,12 @@ dependencies = [
   "mlflow>=3.0,<4",
   "pydantic>=2.9,<3",
   "python-multipart>=0.0.20,<1",
+  "torch>=2.4",
+  "transformers>=5,<6",
   "uvicorn[standard]>=0.35,<1",
 ]
 
 [project.optional-dependencies]
-model = ["torch>=2.4", "transformers>=5,<6"]
 remote = ["httpx>=0.28,<1"]
 dev = [
   "httpx>=0.28,<1",

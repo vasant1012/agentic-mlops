@@ -26,9 +26,14 @@ def as_markdown(report: AnalysisReport) -> str:
         "|---:|---|---:|:---:|",
     ]
     for run in report.ranked_runs:
+        pareto_status = (
+            "Not comparable"
+            if run.is_pareto_optimal is None
+            else ("Yes" if run.is_pareto_optimal else "No")
+        )
         lines.append(
             f"| {run.rank} | `{run.run_id}` | {run.primary_value:.12g} | "
-            f"{'Not comparable' if run.is_pareto_optimal is None else ('Yes' if run.is_pareto_optimal else 'No')} |"
+            f"{pareto_status} |"
         )
     lines.extend(["", "## Findings", ""])
     for finding in [*report.metric_findings, *report.parameter_findings]:

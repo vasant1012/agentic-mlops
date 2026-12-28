@@ -82,7 +82,7 @@ class HuggingFaceProvider:
         if self._model is not None:
             return
         try:
-            import torch
+            # import torch
             from transformers import AutoModelForCausalLM, AutoTokenizer
         except ImportError as exc:  # pragma: no cover - optional dependency
             raise RuntimeError("Install the 'model' optional dependency") from exc
