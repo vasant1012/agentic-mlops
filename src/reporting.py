@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from src.schemas import AnalysisReport
+from .schemas import AnalysisReport
 
 
 def as_json(report: AnalysisReport) -> str:

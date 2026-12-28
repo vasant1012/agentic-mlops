@@ -3,7 +3,7 @@ name = "agentic-mlops"
 version = "2.0.0"
 description = "Trusted, evidence-backed MLflow experiment analysis"
 readme = "README.md"
-requires-python = "==3.11"
+requires-python = ">=3.11,<3.12"
 dependencies = [
   "fastapi>=0.116,<1",
   "jinja2>=3.1,<4",
@@ -32,7 +32,7 @@ requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/agentic_mlops"]
+packages = []
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -51,4 +51,5 @@ strict = true
 packages = ["agentic_mlops"]
 
 [tool.hatch.build.targets.wheel.force-include]
-"tests/fixtures/current_sample.json" = "/home/vasant/projects/agentic_mlops/tests/fixtures/current_sample.json"
+"src" = "agentic_mlops"
+"tests/fixtures/current_sample.json" = "agentic_mlops/fixtures/current_sample.json"

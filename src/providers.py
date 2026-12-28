@@ -7,7 +7,7 @@ import os
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from src.schemas import AnalysisReport
+from .schemas import AnalysisReport
 
 
 class NarrativeProvider(Protocol):

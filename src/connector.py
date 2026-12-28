@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from src.schemas import RunRecord
+from .schemas import RunRecord
 
 
 class MLflowConnectionError(RuntimeError):

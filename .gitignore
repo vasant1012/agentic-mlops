@@ -13,3 +13,4 @@ analyzer_result.json
 *.egg-info/
 dist/
 build/
+uv.lock

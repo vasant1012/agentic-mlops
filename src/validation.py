@@ -6,8 +6,8 @@ import math
 import re
 from typing import Any
 
-from src.providers import NarrativeProvider
-from src.schemas import AnalysisReport
+from .providers import NarrativeProvider
+from .schemas import AnalysisReport
 
 _NUMBER = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?%?(?![\w.])")
 

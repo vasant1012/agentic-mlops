@@ -5,9 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 from pathlib import Path
 
-from src.analysis import analyze
-from src.connector import MLflowConnector, load_snapshot
-from src.schemas import AnalysisReport, AnalysisRequest, MetricSpec, Objective
+from .analysis import analyze
+from .connector import MLflowConnector, load_snapshot
+from .schemas import AnalysisReport, AnalysisRequest, MetricSpec, Objective
 
 
 def analyze_snapshot(

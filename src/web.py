@@ -10,11 +10,11 @@ from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from src.analysis import analyze
-from src.connector import MLflowConnectionError, MLflowConnector
-from src.reporting import as_markdown
-from src.schemas import AnalysisRequest, Objective
-from src.service import analyze_live, analyze_snapshot
+from .analysis import analyze
+from .connector import MLflowConnectionError, MLflowConnector
+from .reporting import as_markdown
+from .schemas import AnalysisRequest, Objective
+from .service import analyze_live, analyze_snapshot
 
 PACKAGE_DIR = Path(__file__).parent
 DEMO_SNAPSHOT = PACKAGE_DIR / "fixtures" / "current_sample.json"

@@ -5,9 +5,9 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from src.reporting import as_json, as_markdown
-from src.schemas import Objective
-from src.service import analyze_snapshot
+from .reporting import as_json, as_markdown
+from .schemas import Objective
+from .service import analyze_snapshot
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -30,7 +30,7 @@ def _parser() -> argparse.ArgumentParser:
 
 
 def _print_report(report: object, output_format: str) -> None:
-    from src.schemas import AnalysisReport
+    from .schemas import AnalysisReport
 
     assert isinstance(report, AnalysisReport)
     print(as_json(report) if output_format == "json" else as_markdown(report), end="")

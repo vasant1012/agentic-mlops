@@ -6,7 +6,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 from statistics import mean
 
-from src.schemas import (
+from .schemas import (
     AnalysisReport,
     AnalysisRequest,
     Evidence,
